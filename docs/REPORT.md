@@ -205,6 +205,12 @@ terraform destroy                              # 끝나면 정리
 
 코드나 콘솔을 손대지 않고 처음과 같은 71개 자원이 만들어졌습니다. 가장 오래 걸린 것은 RDS Multi-AZ와 ElastiCache 생성(각 10분 이상)으로, 처음부터 다시 세우는 RTO의 하한은 약 18분입니다. 따라서 데이터 손실 복구는 PITR(6장)로, 앱 장애 복구는 ASG 교체로 하고, 전체 재생성은 리전 단위 사고 같은 마지막 수단으로 둡니다.
 
+**서비스 화면**: 아래는 AWS 자원을 정리한 뒤 **같은 `app/server.js`를 로컬(Docker의 PostgreSQL·Redis)에서 실행해** 찍은 화면입니다. AWS 환경에서의 동작은 위 재생성 확인과 5장 부하 시험(요청 8만여 건, 정원 초과 0건)으로 확인했습니다. 시험용 학번은 임의의 숫자입니다.
+
+| 신청 성공 | 같은 학번 재신청 | 정원이 찬 행사 |
+|---|---|---|
+| ![신청 성공](../evidence/screens/app-2-registered.png) | ![중복 거절](../evidence/screens/app-3-duplicate.png) | ![마감](../evidence/screens/app-4-soldout.png) |
+
 ### 4.3 코드 점검: fmt·validate·정적 분석·Policy as Code·파이프라인
 | 단계 | 도구 | 결과 | 근거 |
 |---|---|---|---|
@@ -237,6 +243,10 @@ FAIL - plan-bad.json - main - [SIZE-CAP] aws_launch_template.app: instance_type 
 "개선 전" plan(S4 재현용으로 아웃바운드 전체 허용)에서는 경고가 떴습니다: `WARN ... [EGRESS-OPEN] aws_vpc_security_group_egress_rule.app_all[0]: 모든 아웃바운드가 열려 있습니다`.
 
 **파이프라인**: `.github/workflows/iac-check.yml`은 push·PR마다 fmt → validate → tflint → trivy → conftest verify를 돌리고, 따로 gitleaks로 커밋 이력 전체를 검사합니다. plan과 apply는 자격 증명이 있는 로컬에서 `scripts/plan-check.sh`(plan → JSON → Conftest)를 거친 뒤 사람이 plan을 보고 실행합니다. 세 번째 실행(커밋 `11e1358`)에서 두 작업(terraform 6단계, secrets 1단계)이 모두 통과했습니다: https://github.com/rlawlsy/seonchak-infra/actions/runs/49109435863 (앞의 두 번은 액션 버전 오류와 tflint 설치 오류로 실패했고, 고친 과정은 `ai-log.md` 사례 6·6-2에 있습니다).
+
+![GitHub Actions terraform 작업: fmt·validate·tflint·trivy·conftest 모두 통과](../evidence/screens/ci-terraform-job.png)
+
+*공개 저장소의 CI 실행 화면(로그인 없이 보이는 화면). 같은 실행의 secrets(gitleaks) 작업도 통과했습니다.*
 
 ## 5. 성능: 부하 테스트와 병목 분석
 ### 5.1 방법
