@@ -26,10 +26,11 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
       - name: tflint
-        run: |
-          curl -sSL https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
-          tflint --init
-          tflint --format compact
+        # 버전을 고정한 컨테이너 하나에서 플러그인 받기와 검사를 함께 한다(로컬과 같은 v0.66.0).
+        run: >
+          docker run --rm -e GITHUB_TOKEN -v "$PWD:/data" -w /data --entrypoint /bin/sh
+          ghcr.io/terraform-linters/tflint:v0.66.0
+          -c 'export TFLINT_PLUGIN_DIR=/tmp/p; tflint --init && tflint --format compact'
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: trivy config

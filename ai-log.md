@@ -12,11 +12,11 @@
 | 맡긴 일 | 확인 방법 | 결과 |
 |---|---|---|
 | Node.js 신청 API | 로컬 Docker Postgres·Redis로 신청·중복·매진·캐시 HIT를 curl로 확인 | 통과 |
-| Terraform 전체(71개 자원) | fmt, validate, tflint, Trivy, plan 검토, 실제 apply와 destroy 후 재생성 | ⟦TBD⟧ |
+| Terraform 전체(71개 자원) | fmt, validate, tflint, Trivy, plan 검토, 실제 apply와 destroy 후 재생성 | 첫 apply에서 오류 3건(경보 수식, ASG 서비스 역할 전파, systemd 순서)을 찾아 고친 뒤 통과. destroy 후 재생성 성공 |
 | Trivy 지적 7건 조치 | 고친 1건(RDS IAM 인증)과 예외 6건의 사유를 하나씩 읽고 동의 여부 판단 | 0건 |
 | Conftest 정책 4종 | 단위 테스트 9개 + 일부러 m5.2xlarge로 plan을 만들어 실제로 막히는지 확인 | 막힘 확인 |
-| k6 부하·장애 스크립트 | 결과 CSV를 직접 집계(`scripts/error_window.py`)하고 CloudWatch 지표와 대조 | ⟦TBD⟧ |
-| 리포트·포스트모템 초안 | 타임라인과 수치는 원본 로그(`scenarios/`, `evidence/`)에서 다시 맞춤 | ⟦TBD⟧ |
+| k6 부하·장애 스크립트 | 결과 CSV를 직접 집계(`scripts/error_window.py`)하고 CloudWatch 지표와 대조 | 타임아웃 집계 오류 1건 발견·수정(사례 8) |
+| 리포트·포스트모템 초안 | 타임라인과 수치는 원본 로그(`scenarios/`, `evidence/`)에서 다시 맞춤 | 모든 수치에 원본 파일 경로를 붙임 |
 
 ## 3. AI가 틀린 사례
 ### 사례 1. 계정 제약을 확인하지 않고 리전을 서울로 정했다
@@ -52,3 +52,19 @@
 - **알게 된 방법**: 첫 push 뒤 GitHub Actions의 `terraform` 작업이 `Unable to resolve action ... unable to find version 0.33.1`로 시작조차 못 했다(`secrets` 작업은 성공).
 - **고친 것**: 로컬에서 실제로 돌려 본 것과 같은 공식 Docker 이미지 `aquasec/trivy:0.77.0`을 직접 실행하게 바꿨다. Conftest·gitleaks 이미지도 `latest` 대신 로컬에서 확인한 버전으로 고정했다.
 - **교훈**: 외부 의존성(액션, 이미지, 프로바이더)의 버전은 AI가 기억으로 적지 않고, 실제로 받아 본 버전을 쓴다.
+
+### 사례 6-2. CI의 tflint 설치도 버전을 고정하지 않았다
+- **틀린 것**: 사례 6을 고친 뒤에도 tflint 단계는 AI가 쓴 `master` 브랜치 설치 스크립트(최신판 설치)를 그대로 썼고, CI에서 실패했다. 로컬은 v0.66.0 컨테이너로 검사했으니 로컬과 CI가 다른 도구로 검사하고 있었던 셈이다.
+- **알게 된 방법**: 두 번째 CI 실행에서 fmt·validate는 통과하고 tflint 단계만 실패했다.
+- **고친 것**: 로컬과 같은 `ghcr.io/terraform-linters/tflint:v0.66.0` 컨테이너 하나에서 `--init`과 검사를 함께 하도록 바꿨다. 로컬에서 같은 명령으로 통과(종료 코드 0)를 확인한 뒤 push했다. CI에 쓰는 도구는 전부 버전을 고정한다는 규칙을 `CLAUDE.md`에 추가했다.
+
+### 사례 7. systemd 실행 순서를 잘못 알아 앱이 한 번도 뜨지 않았다
+- **틀린 것**: 시작할 때마다 Secrets Manager에서 시크릿을 받아 `/run/seonchak/env`를 만들려고, AI가 `ExecStartPre`(파일 생성)와 `EnvironmentFile=/run/seonchak/env`(파일 읽기)를 함께 썼다. 그런데 systemd는 환경 파일을 `ExecStartPre` 단계에도 적용하려고 먼저 읽는다. 파일이 아직 없으니 서비스가 `Failed to load environment files`로 무한 재시작했다.
+- **알게 된 방법**: 첫 배포 뒤 타깃 2대가 모두 unhealthy였다. SSM으로 `journalctl -u seonchak`을 확인했다(SSH 없이). 로컬 시험은 환경 변수를 직접 줬기 때문에 이 문제를 잡지 못했다.
+- **고친 것**: `EnvironmentFile=-/run/seonchak/env`(없으면 건너뜀)로 바꿨다. 환경 파일은 실행되는 명령마다 직전에 읽으므로 본 실행(`ExecStart`) 때는 파일이 있다. 먼저 한 대에 손으로 적용해 DB·Redis TLS 연결까지 확인한 뒤 Terraform으로 반영했다.
+
+### 사례 8. k6가 타임아웃을 "실패"로 셀 것이라고 가정했다
+- **틀린 것**: S1 집계 스크립트를 AI가 `http_req_failed` 지표만으로 실패를 세게 짰다. 그런데 이 k6 버전에서는 5초 타임아웃 요청이 실패로 기록되지 않았다. 그래서 서버 1대를 멈췄는데도 "실패 0건, 성공률 100 %"가 나왔다.
+- **알게 된 방법**: 결과가 상식과 맞지 않아(멈춘 서버로 간 요청이 성공할 수 없음) 초당 최대 응답 시간을 뽑아 봤다. 장애 주입 8초 뒤부터 150초 동안 매초 5,000 ms(타임아웃)가 찍혀 있었다.
+- **고친 것**: 응답 시간이 4,900 ms 이상인 요청도 실패로 세도록 `error_window.py`를 고쳤다. 다시 계산하니 개선 전 788건(10.9 %), 개선 후 93건이었다. 이 일로 "서버 5xx 지표만으로는 매달림형 장애를 못 본다"는 SLI 교훈(리포트 6.2)도 얻었다.
+

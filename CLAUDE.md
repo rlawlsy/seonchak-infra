@@ -9,6 +9,7 @@
 2. `tflint` 경고 0, `trivy config` MEDIUM 이상 0건. 못 고치는 항목은 `#trivy:ignore:<ID>` 위에 이유를 한 줄로 적는다.
 3. `conftest verify -p terraform/policy` 통과. plan이 있으면 `conftest test plan.json`도 통과.
 4. 앱을 고치면 로컬 Postgres·Redis 컨테이너로 신청·중복·매진을 확인한다.
+5. CI에 쓰는 도구와 액션은 전부 버전을 고정하고, 로컬에서 같은 버전으로 먼저 돌려 본다(`latest`·`master` 금지).
 
 ## 금지
 - API 키, 비밀번호, tfvars 실제 값, tfstate를 대화·커밋·리포트·캡처에 넣지 않는다. 시크릿 값이 필요한 확인은 앞 4자와 길이만 출력한다.
