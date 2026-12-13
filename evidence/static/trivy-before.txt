@@ -1,0 +1,185 @@
+
+Report Summary
+
+┌───────────────┬───────────┬───────────────────┐
+│    Target     │   Type    │ Misconfigurations │
+├───────────────┼───────────┼───────────────────┤
+│ .             │ terraform │         0         │
+├───────────────┼───────────┼───────────────────┤
+│ alb.tf        │ terraform │         3         │
+├───────────────┼───────────┼───────────────────┤
+│ data.tf       │ terraform │         2         │
+├───────────────┼───────────┼───────────────────┤
+│ monitoring.tf │ terraform │         1         │
+├───────────────┼───────────┼───────────────────┤
+│ network.tf    │ terraform │         0         │
+├───────────────┼───────────┼───────────────────┤
+│ security.tf   │ terraform │         1         │
+└───────────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+alb.tf (terraform)
+==================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (MEDIUM: 0, HIGH: 2, CRITICAL: 1)
+
+AWS-0053 (HIGH): Load balancer is exposed publicly.
+════════════════════════════════════════
+There are many scenarios in which you would want to expose a load balancer to the wider internet, but this check exists as a warning to prevent accidental exposure of internal assets. You should ensure that this resource should be exposed publicly.
+
+
+See https://avd.aquasec.com/misconfig/aws-0053
+────────────────────────────────────────
+ alb.tf:92
+   via alb.tf:89-105 (aws_lb.main)
+────────────────────────────────────────
+  89   resource "aws_lb" "main" {
+  ..   
+  92 [   internal                   = false
+ ...   
+ 105   }
+────────────────────────────────────────
+
+
+AWS-0054 (CRITICAL): Listener for application load balancer does not use HTTPS.
+════════════════════════════════════════
+Plain HTTP is unencrypted and human-readable. This means that if a malicious actor was to eavesdrop on your connection, they would be able to see all of your data flowing back and forth.
+You should use HTTPS, which is HTTP over an encrypted (TLS) connection, meaning eavesdroppers cannot read your traffic.
+
+
+See https://avd.aquasec.com/misconfig/aws-0054
+────────────────────────────────────────
+ alb.tf:125-134
+────────────────────────────────────────
+ 125 ┌ resource "aws_lb_listener" "http" {
+ 126 │   load_balancer_arn = aws_lb.main.arn
+ 127 │   port              = 80
+ 128 │   protocol          = "HTTP"
+ 129 │ 
+ 130 │   default_action {
+ 131 │     type             = "forward"
+ 132 │     target_group_arn = aws_lb_target_group.app.arn
+ 133 │   }
+ 134 └ }
+────────────────────────────────────────
+
+
+AWS-0132 (HIGH): Bucket does not encrypt data with a customer managed key.
+════════════════════════════════════════
+Encryption using AWS keys provides protection for your S3 buckets. To gain greater control over encryption, such as key rotation, access policies, and auditability, use customer managed keys (CMKs) with SSE-KMS.
+Note that SSE-KMS is not supported for S3 server access logging destination buckets; in such cases, use SSE-S3 instead.
+
+
+See https://avd.aquasec.com/misconfig/aws-0132
+────────────────────────────────────────
+ alb.tf:19-26
+────────────────────────────────────────
+  19 ┌ resource "aws_s3_bucket_server_side_encryption_configuration" "alb_logs" {
+  20 │   bucket = aws_s3_bucket.alb_logs.id
+  21 │   rule {
+  22 │     apply_server_side_encryption_by_default {
+  23 │       sse_algorithm = "AES256"
+  24 │     }
+  25 │   }
+  26 └ }
+────────────────────────────────────────
+
+
+
+data.tf (terraform)
+===================
+Tests: 2 (SUCCESSES: 0, FAILURES: 2)
+Failures: 2 (MEDIUM: 2, HIGH: 0, CRITICAL: 0)
+
+AWS-0176 (MEDIUM): Instance does not have IAM Authentication enabled
+════════════════════════════════════════
+Ensure IAM Database Authentication is enabled for RDS database instances to manage database access
+
+See https://avd.aquasec.com/misconfig/aws-0176
+────────────────────────────────────────
+ data.tf:27-59
+────────────────────────────────────────
+  27 ┌ resource "aws_db_instance" "main" {
+  28 │   identifier     = "${local.name}-db"
+  29 │   engine         = "postgres"
+  30 │   engine_version = "16"
+  31 │   instance_class = var.db_instance_class
+  32 │ 
+  33 │   db_name                     = "seonchak"
+  34 │   username                    = "seonchak_admin"
+  35 └   manage_master_user_password = true
+  ..   
+────────────────────────────────────────
+
+
+AWS-0177 (MEDIUM): Instance does not have Deletion Protection enabled
+════════════════════════════════════════
+Ensure deletion protection is enabled for RDS database instances.
+
+See https://avd.aquasec.com/misconfig/aws-0177
+────────────────────────────────────────
+ data.tf:56
+   via data.tf:27-59 (aws_db_instance.main)
+────────────────────────────────────────
+  27   resource "aws_db_instance" "main" {
+  ..   
+  56 [   deletion_protection = false
+  ..   
+  59   }
+────────────────────────────────────────
+
+
+
+monitoring.tf (terraform)
+=========================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (MEDIUM: 0, HIGH: 1, CRITICAL: 0)
+
+AWS-0136 (HIGH): Topic encryption does not use a customer managed key.
+════════════════════════════════════════
+Topics should be encrypted with customer managed KMS keys and not default AWS managed keys, in order to allow granular key management.
+
+
+See https://avd.aquasec.com/misconfig/aws-0136
+────────────────────────────────────────
+ monitoring.tf:3
+   via monitoring.tf:1-4 (aws_sns_topic.alerts)
+────────────────────────────────────────
+   1   resource "aws_sns_topic" "alerts" {
+   2     name              = "${local.name}-alerts"
+   3 [   kms_master_key_id = "alias/aws/sns"
+   4   }
+────────────────────────────────────────
+
+
+
+security.tf (terraform)
+=======================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (MEDIUM: 0, HIGH: 0, CRITICAL: 1)
+
+AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
+════════════════════════════════════════
+Opening up ports to connect out to the public internet is generally to be avoided. You should restrict access to IP addresses or ranges that are explicitly required where possible.
+
+
+See https://avd.aquasec.com/misconfig/aws-0104
+────────────────────────────────────────
+ security.tf:69
+   via security.tf:65-73 (aws_vpc_security_group_egress_rule.app_https[0])
+────────────────────────────────────────
+  65   resource "aws_vpc_security_group_egress_rule" "app_https" {
+  66     count             = var.insecure_open_egress ? 0 : 1
+  67     security_group_id = aws_security_group.app.id
+  68     description       = "HTTPS out for packages and AWS APIs"
+  69 [   cidr_ipv4         = "0.0.0.0/0"
+  70     from_port         = 443
+  71     to_port           = 443
+  72     ip_protocol       = "tcp"
+  73   }
+────────────────────────────────────────
+
+

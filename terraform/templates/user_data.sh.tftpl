@@ -1,0 +1,71 @@
+#!/bin/bash
+# 선착 앱 서버 부트스트랩 (Amazon Linux 2023). Terraform templatefile로 채워진다.
+set -euo pipefail
+exec > >(tee -a /var/log/seonchak-bootstrap.log) 2>&1
+
+dnf install -y nodejs npm
+id seonchak >/dev/null 2>&1 || useradd --system --home /opt/seonchak --shell /sbin/nologin seonchak
+mkdir -p /opt/seonchak
+cd /opt/seonchak
+echo '${server_js}' | base64 -d | gunzip > server.js
+echo '${package_json}' | base64 -d | gunzip > package.json
+echo '${package_lock}' | base64 -d | gunzip > package-lock.json
+npm ci --omit=dev --no-audit --no-fund
+chown -R seonchak:seonchak /opt/seonchak
+
+# 시작할 때마다 Secrets Manager에서 시크릿을 새로 읽는다(교체되면 재시작만으로 반영).
+cat > /opt/seonchak/fetch-env.sh <<'FETCH'
+#!/bin/bash
+set -euo pipefail
+umask 077
+mkdir -p /run/seonchak
+TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
+IID=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+DBSEC=$(aws secretsmanager get-secret-value --region ${region} --secret-id '${db_secret_arn}' --query SecretString --output text)
+DB_USER=$(echo "$DBSEC" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).username))')
+DB_PASSWORD=$(echo "$DBSEC" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).password))')
+%{ if insecure_token ~}
+ADMIN_TOKEN='${admin_token_plain}'
+%{ else ~}
+ADMIN_TOKEN=$(aws secretsmanager get-secret-value --region ${region} --secret-id '${admin_secret_arn}' --query SecretString --output text)
+%{ endif ~}
+cat > /run/seonchak/env <<ENV
+INSTANCE_ID=$IID
+DB_HOST=${db_host}
+DB_USER=$DB_USER
+DB_PASSWORD=$DB_PASSWORD
+DB_NAME=seonchak
+REDIS_URL=rediss://${redis_host}:6379
+CACHE_ENABLED=${cache_enabled}
+REDIS_GATE=${redis_gate}
+ADMIN_TOKEN=$ADMIN_TOKEN
+ENV
+FETCH
+chmod 700 /opt/seonchak/fetch-env.sh
+
+cat > /etc/systemd/system/seonchak.service <<'UNIT'
+[Unit]
+Description=Seonchak API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=seonchak
+WorkingDirectory=/opt/seonchak
+ExecStartPre=+/opt/seonchak/fetch-env.sh
+EnvironmentFile=/run/seonchak/env
+ExecStart=/usr/bin/node /opt/seonchak/server.js
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now seonchak

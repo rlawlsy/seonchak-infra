@@ -1,0 +1,11 @@
+{
+  "name": "seonchak",
+  "version": "1.0.0",
+  "private": true,
+  "description": "학생회 행사 선착순 신청 API",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "8.13.1", "redis": "4.7.0" }
+}

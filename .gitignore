@@ -1,0 +1,20 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+plan.json
+crash.log
+*.tfvars
+!*.tfvars.example
+.terraform.tfstate.lock.info
+# secrets
+.env
+*.pem
+*.key
+# node
+node_modules/
+# local scratch
+tmp/
+**/.tflint.d/

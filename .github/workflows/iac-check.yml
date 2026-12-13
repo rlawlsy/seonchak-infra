@@ -1,0 +1,53 @@
+# push·PR마다 Terraform 코드를 검사한다. plan·apply는 VPN/자격 증명이 있는 로컬에서 사람이 확인 후 실행한다.
+name: iac-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - name: fmt
+        run: terraform fmt -check -recursive
+      - name: validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: tflint
+        run: |
+          curl -sSL https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+          tflint --init
+          tflint --format compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: trivy config
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: config
+          scan-ref: terraform
+          severity: MEDIUM,HIGH,CRITICAL
+          exit-code: "1"
+      - name: conftest verify (정책 단위 테스트)
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w openpolicyagent/conftest:latest verify -p policy
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (커밋 이력 전체)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact -v
