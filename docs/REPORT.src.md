@@ -23,7 +23,7 @@
 | 3 | 보안·규제 | 학번 외 민감 정보가 없어 기본 통제(망 분리, 암호화, 최소 권한)만 둡니다. |
 | 4 | 비용 효율 | 학생회 예산이 작아 중요하지만, 신청 창이 짧아 "행사 기간에만 켜는" 운영으로 풉니다(7장). |
 
-**얻은 것과 양보한 것**: 성능을 위해 Redis 캐시와 좌석 선차감을 넣었고(복잡도·비용↑), 가용성을 위해 앱 2대, RDS Multi-AZ, Redis 복제본을 두었습니다(상시 비용 약 2배). 대신 NAT 게이트웨이는 1개만 두어 비용을 아꼈고(이 NAT는 SPOF지만 **요청 경로가 아니라 패키지 설치 경로**라 서비스는 멈추지 않음), 도메인이 없어 HTTPS를 양보했습니다(4.4).
+**얻은 것과 양보한 것**: 성능을 위해 Redis 캐시와 좌석 선차감을 넣었고(복잡도·비용↑), 가용성을 위해 앱 2대, RDS Multi-AZ, Redis 복제본을 두었습니다(상시 비용 약 2배). 대신 NAT 게이트웨이는 1개만 두어 비용을 아꼈고(이 NAT는 SPOF지만 **요청 경로가 아니라 패키지 설치 경로**라 서비스는 멈추지 않음), 도메인이 없어 HTTPS를 양보했습니다(4.3).
 
 ### 1.3 수치 목표(SLO)와 규모 가정
 | 구분 | 목표 | 측정 방법 |
@@ -104,7 +104,7 @@ sequenceDiagram
     A->>R: INCR (되돌림)
     A-->>S: 409 SOLD_OUT (DB에 가지 않음)
   else 자리 있음
-    A->>D: BEGIN; UPDATE remaining-1 WHERE remaining>0; INSERT (UNIQUE event,student); COMMIT
+    A->>D: BEGIN → UPDATE remaining-1 WHERE remaining>0 → INSERT (UNIQUE event·student) → COMMIT
     A-->>S: 201 OK / 409 DUPLICATE(되돌림)
   end
 ```

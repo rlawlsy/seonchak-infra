@@ -1,3 +1,12 @@
-12:18PM INF 4 commits scanned.
-12:18PM INF scanned ~297619 bytes (297.62 KB) in 3.19s
-12:18PM INF no leaks found
+# 2026-12-13 21:28 KST (로그 시각은 UTC), 커밋 11e1358까지 전체 이력
+# docker run --rm -v <repo>:/repo zricethezav/gitleaks:v8.30.1 git /repo --redact -v --no-color
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+12:28PM INF 8 commits scanned.
+12:28PM INF scanned ~303013 bytes (303.01 KB) in 1.23s
+12:28PM INF no leaks found

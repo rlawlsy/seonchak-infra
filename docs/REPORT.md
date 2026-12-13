@@ -23,7 +23,7 @@
 | 3 | 보안·규제 | 학번 외 민감 정보가 없어 기본 통제(망 분리, 암호화, 최소 권한)만 둡니다. |
 | 4 | 비용 효율 | 학생회 예산이 작아 중요하지만, 신청 창이 짧아 "행사 기간에만 켜는" 운영으로 풉니다(7장). |
 
-**얻은 것과 양보한 것**: 성능을 위해 Redis 캐시와 좌석 선차감을 넣었고(복잡도·비용↑), 가용성을 위해 앱 2대, RDS Multi-AZ, Redis 복제본을 두었습니다(상시 비용 약 2배). 대신 NAT 게이트웨이는 1개만 두어 비용을 아꼈고(이 NAT는 SPOF지만 **요청 경로가 아니라 패키지 설치 경로**라 서비스는 멈추지 않음), 도메인이 없어 HTTPS를 양보했습니다(4.4).
+**얻은 것과 양보한 것**: 성능을 위해 Redis 캐시와 좌석 선차감을 넣었고(복잡도·비용↑), 가용성을 위해 앱 2대, RDS Multi-AZ, Redis 복제본을 두었습니다(상시 비용 약 2배). 대신 NAT 게이트웨이는 1개만 두어 비용을 아꼈고(이 NAT는 SPOF지만 **요청 경로가 아니라 패키지 설치 경로**라 서비스는 멈추지 않음), 도메인이 없어 HTTPS를 양보했습니다(4.3).
 
 ### 1.3 수치 목표(SLO)와 규모 가정
 | 구분 | 목표 | 측정 방법 |
@@ -37,7 +37,7 @@
 | 데이터 손상 | RPO **5분**, RTO **30분**(시점 복구) | RDS PITR 복구 시험 |
 | 비용 | 상시 운영 월 비용과 행사 기간 운영 비용을 비교, 학생 1인당 월 비용 산출 | 7장 |
 
-**규모 산정**: 단과대학 재학생 **6,000명**, 인기 행사 오픈 순간 **30%(1,800명)**가 첫 1분에 들어온다고 가정합니다. 한 사람이 그 1분에 목록 새로고침 5회와 신청 1회를 하면 1,800 × 6 ÷ 60 = **약 180 RPS**입니다. 학기 초 여러 행사가 겹치거나 새로고침이 더 잦은 경우를 대비해 안전 계수 약 1.7을 곱해 **목표 300 RPS**로 잡았습니다. 요청 비율은 조회 80%, 신청 20%입니다.
+**규모 산정**: 단과대학 재학생 **6,000명**, 인기 행사 오픈 순간 30%인 **1,800명**이 첫 1분에 들어온다고 가정합니다. 한 사람이 그 1분에 목록 새로고침 5회와 신청 1회를 하면 1,800 × 6 ÷ 60 = **약 180 RPS**입니다. 학기 초 여러 행사가 겹치거나 새로고침이 더 잦은 경우를 대비해 안전 계수 약 1.7을 곱해 **목표 300 RPS**로 잡았습니다. 요청 비율은 조회 80%, 신청 20%입니다.
 
 ## 2. 아키텍처
 
@@ -97,14 +97,14 @@ sequenceDiagram
     A->>R: SET cache:events EX 2
   end
   A-->>S: 200 (x-cache 헤더)
-  S->>L: POST /api/events/1/register {studentId}
-  L->>A: 
+  S->>L: POST /api/events/1/register
+  L->>A: 전달
   A->>R: DECR seats:1 (원자적 선차감)
   alt 남은 자리 < 0
     A->>R: INCR (되돌림)
     A-->>S: 409 SOLD_OUT (DB에 가지 않음)
   else 자리 있음
-    A->>D: BEGIN; UPDATE remaining-1 WHERE remaining>0; INSERT (UNIQUE event,student); COMMIT
+    A->>D: BEGIN → UPDATE remaining-1 WHERE remaining>0 → INSERT (UNIQUE event·student) → COMMIT
     A-->>S: 201 OK / 409 DUPLICATE(되돌림)
   end
 ```
@@ -194,7 +194,16 @@ terraform apply tfplan                         # 사람이 plan 확인 후
 terraform output alb_url
 terraform destroy                              # 끝나면 정리
 ```
-⟦REPRO⟧
+**실제 재현 결과**(`evidence/repro/timeline.txt`): 측정을 마친 뒤 전체를 지우고 같은 코드로 다시 만들었습니다.
+
+| 단계 | 시각 | 걸린 시간 | 결과 |
+|---|---|---|---|
+| destroy | 21:15:47 → 21:22:46 | 419초 | 71개 삭제 |
+| plan + 정책 검사 | 21:22:46 → 21:23:19 | 약 30초 | 71개 추가 계획, Conftest 9/9 통과(`evidence/policy/conftest-final.txt`) |
+| apply | 21:23:19 → 21:40:11 | 1,012초(약 17분) | 71개 추가, 오류 0건 |
+| 서비스 확인 | 21:41:20 | apply 후 69초 | 대상 2개 healthy, `/readyz`·`/api/events` 200 |
+
+코드나 콘솔을 손대지 않고 처음과 같은 71개 자원이 만들어졌습니다. 가장 오래 걸린 것은 RDS Multi-AZ와 ElastiCache 생성(각 10분 이상)으로, 처음부터 다시 세우는 RTO의 하한은 약 18분입니다. 따라서 데이터 손실 복구는 PITR(6장)로, 앱 장애 복구는 ASG 교체로 하고, 전체 재생성은 리전 단위 사고 같은 마지막 수단으로 둡니다.
 
 ### 4.3 코드 점검: fmt·validate·정적 분석·Policy as Code·파이프라인
 | 단계 | 도구 | 결과 | 근거 |
@@ -205,7 +214,7 @@ terraform destroy                              # 끝나면 정리
 | 보안 정적 분석 | Trivy 0.77.0 `trivy config` | **조치 전 7건 → 조치 후 0건** | `evidence/static/trivy-before.txt`, `trivy-after.txt` |
 | 정책 단위 테스트 | Conftest 0.71.1 `verify` | 9개 통과 | `terraform/policy/main_test.rego` |
 | plan 정책 검사 | Conftest `test plan.json` | 정상 plan 통과(경고 1), 위반 plan 차단 | `evidence/policy/conftest-*.txt` |
-| 시크릿 | Gitleaks 8.30.1 (커밋 이력 전체) | ⟦GITLEAKS⟧ | `evidence/static/gitleaks.txt` |
+| 시크릿 | Gitleaks 8.30.1 (커밋 이력 전체) | 누출 0건(커밋 8개 전체, `no leaks found`) | `evidence/static/gitleaks.txt` |
 
 **Trivy 7건의 조치 내역**(조치 전 결과: CRITICAL 2, HIGH 3, MEDIUM 2)
 | ID | 심각도 | 내용 | 조치 |
@@ -227,7 +236,7 @@ FAIL - plan-bad.json - main - [SIZE-CAP] aws_launch_template.app: instance_type 
 ```
 "개선 전" plan(S4 재현용으로 아웃바운드 전체 허용)에서는 경고가 떴습니다: `WARN ... [EGRESS-OPEN] aws_vpc_security_group_egress_rule.app_all[0]: 모든 아웃바운드가 열려 있습니다`.
 
-**파이프라인**: `.github/workflows/iac-check.yml`은 push·PR마다 fmt → validate → tflint → trivy → conftest verify를 돌리고, 따로 gitleaks로 커밋 이력 전체를 검사합니다. plan과 apply는 자격 증명이 있는 로컬에서 `scripts/plan-check.sh`(plan → JSON → Conftest)를 거친 뒤 사람이 plan을 보고 실행합니다. 
+**파이프라인**: `.github/workflows/iac-check.yml`은 push·PR마다 fmt → validate → tflint → trivy → conftest verify를 돌리고, 따로 gitleaks로 커밋 이력 전체를 검사합니다. plan과 apply는 자격 증명이 있는 로컬에서 `scripts/plan-check.sh`(plan → JSON → Conftest)를 거친 뒤 사람이 plan을 보고 실행합니다. 세 번째 실행(커밋 `11e1358`)에서 두 작업(terraform 6단계, secrets 1단계)이 모두 통과했습니다: https://github.com/rlawlsy/seonchak-infra/actions/runs/49109435863 (앞의 두 번은 액션 버전 오류와 tflint 설치 오류로 실패했고, 고친 과정은 `ai-log.md` 사례 6·6-2에 있습니다).
 
 ## 5. 성능: 부하 테스트와 병목 분석
 ### 5.1 방법
@@ -501,11 +510,11 @@ flowchart LR
 | 맡긴 일 | 확인 방법 | 결과 |
 |---|---|---|
 | Node.js 신청 API | 로컬 Docker Postgres·Redis로 신청·중복·매진·캐시 HIT를 curl로 확인 | 통과 |
-| Terraform 전체(71개 자원) | fmt, validate, tflint, Trivy, plan 검토, 실제 apply와 destroy 후 재생성 | ⟦TBD⟧ |
+| Terraform 전체(71개 자원) | fmt, validate, tflint, Trivy, plan 검토, 실제 apply와 destroy 후 재생성 | 첫 apply에서 오류 3건(경보 수식, ASG 서비스 역할 전파, systemd 순서)을 찾아 고친 뒤 통과. destroy 후 재생성 성공 |
 | Trivy 지적 7건 조치 | 고친 1건(RDS IAM 인증)과 예외 6건의 사유를 하나씩 읽고 동의 여부 판단 | 0건 |
 | Conftest 정책 4종 | 단위 테스트 9개 + 일부러 m5.2xlarge로 plan을 만들어 실제로 막히는지 확인 | 막힘 확인 |
-| k6 부하·장애 스크립트 | 결과 CSV를 직접 집계(`scripts/error_window.py`)하고 CloudWatch 지표와 대조 | ⟦TBD⟧ |
-| 리포트·포스트모템 초안 | 타임라인과 수치는 원본 로그(`scenarios/`, `evidence/`)에서 다시 맞춤 | ⟦TBD⟧ |
+| k6 부하·장애 스크립트 | 결과 CSV를 직접 집계(`scripts/error_window.py`)하고 CloudWatch 지표와 대조 | 타임아웃 집계 오류 1건 발견·수정(사례 8) |
+| 리포트·포스트모템 초안 | 타임라인과 수치는 원본 로그(`scenarios/`, `evidence/`)에서 다시 맞춤 | 모든 수치에 원본 파일 경로를 붙임 |
 
 ### 3. AI가 틀린 사례
 #### 사례 1. 계정 제약을 확인하지 않고 리전을 서울로 정했다
@@ -536,7 +545,31 @@ flowchart LR
 - **대응**: (1) 출력이 저장된 로컬 파일을 지웠다(커밋 대상 아님, gitleaks로 저장소에 없음을 확인). (2) RDS 관리형 시크릿을 즉시 교체(`rotate-secret`)해 노출된 값을 무효로 만들었고, 새 인스턴스는 시작할 때 새 값을 받는다. (3) 이후에는 셸 `source` 대신 node로 파일을 파싱해 값이 출력될 경로를 없앴다.
 - **교훈**: 시크릿을 다루는 명령은 "성공했을 때"만이 아니라 "실패했을 때 무엇이 출력되는가"까지 봐야 한다. S4 시나리오에서 다룬 문제(시크릿이 엉뚱한 곳에 남는 것)를 AI 작업 과정에서 직접 겪은 사례다.
 
-⟦MORE⟧
+#### 사례 6. 존재하지 않는 GitHub Action 버전을 지어냈다
+- **틀린 것**: CI 파일에 AI가 `aquasecurity/trivy-action@0.33.1`을 썼는데, 그런 버전은 없었다. 그럴듯한 버전 번호를 확인 없이 적은 것이다.
+- **알게 된 방법**: 첫 push 뒤 GitHub Actions의 `terraform` 작업이 `Unable to resolve action ... unable to find version 0.33.1`로 시작조차 못 했다(`secrets` 작업은 성공).
+- **고친 것**: 로컬에서 실제로 돌려 본 것과 같은 공식 Docker 이미지 `aquasec/trivy:0.77.0`을 직접 실행하게 바꿨다. Conftest·gitleaks 이미지도 `latest` 대신 로컬에서 확인한 버전으로 고정했다.
+- **교훈**: 외부 의존성(액션, 이미지, 프로바이더)의 버전은 AI가 기억으로 적지 않고, 실제로 받아 본 버전을 쓴다.
+
+#### 사례 6-2. CI의 tflint 설치도 버전을 고정하지 않았다
+- **틀린 것**: 사례 6을 고친 뒤에도 tflint 단계는 AI가 쓴 `master` 브랜치 설치 스크립트(최신판 설치)를 그대로 썼고, CI에서 실패했다. 로컬은 v0.66.0 컨테이너로 검사했으니 로컬과 CI가 다른 도구로 검사하고 있었던 셈이다.
+- **알게 된 방법**: 두 번째 CI 실행에서 fmt·validate는 통과하고 tflint 단계만 실패했다.
+- **고친 것**: 로컬과 같은 `ghcr.io/terraform-linters/tflint:v0.66.0` 컨테이너 하나에서 `--init`과 검사를 함께 하도록 바꿨다. 로컬에서 같은 명령으로 통과(종료 코드 0)를 확인한 뒤 push했다. CI에 쓰는 도구는 전부 버전을 고정한다는 규칙을 `CLAUDE.md`에 추가했다.
+
+#### 사례 7. systemd 실행 순서를 잘못 알아 앱이 한 번도 뜨지 않았다
+- **틀린 것**: 시작할 때마다 Secrets Manager에서 시크릿을 받아 `/run/seonchak/env`를 만들려고, AI가 `ExecStartPre`(파일 생성)와 `EnvironmentFile=/run/seonchak/env`(파일 읽기)를 함께 썼다. 그런데 systemd는 환경 파일을 `ExecStartPre` 단계에도 적용하려고 먼저 읽는다. 파일이 아직 없으니 서비스가 `Failed to load environment files`로 무한 재시작했다.
+- **알게 된 방법**: 첫 배포 뒤 타깃 2대가 모두 unhealthy였다. SSM으로 `journalctl -u seonchak`을 확인했다(SSH 없이). 로컬 시험은 환경 변수를 직접 줬기 때문에 이 문제를 잡지 못했다.
+- **고친 것**: `EnvironmentFile=-/run/seonchak/env`(없으면 건너뜀)로 바꿨다. 환경 파일은 실행되는 명령마다 직전에 읽으므로 본 실행(`ExecStart`) 때는 파일이 있다. 먼저 한 대에 손으로 적용해 DB·Redis TLS 연결까지 확인한 뒤 Terraform으로 반영했다.
+
+#### 사례 8. k6가 타임아웃을 "실패"로 셀 것이라고 가정했다
+- **틀린 것**: S1 집계 스크립트를 AI가 `http_req_failed` 지표만으로 실패를 세게 짰다. 그런데 이 k6 버전에서는 5초 타임아웃 요청이 실패로 기록되지 않았다. 그래서 서버 1대를 멈췄는데도 "실패 0건, 성공률 100 %"가 나왔다.
+- **알게 된 방법**: 결과가 상식과 맞지 않아(멈춘 서버로 간 요청이 성공할 수 없음) 초당 최대 응답 시간을 뽑아 봤다. 장애 주입 8초 뒤부터 150초 동안 매초 5,000 ms(타임아웃)가 찍혀 있었다.
+- **고친 것**: 응답 시간이 4,900 ms 이상인 요청도 실패로 세도록 `error_window.py`를 고쳤다. 다시 계산하니 개선 전 788건(10.9 %), 개선 후 93건이었다. 이 일로 "서버 5xx 지표만으로는 매달림형 장애를 못 본다"는 SLI 교훈(리포트 6.2)도 얻었다.
+
+#### 사례 9. 시퀀스 다이어그램 메시지에 세미콜론을 넣어 그림이 깨졌다
+- **틀린 것**: 리포트 2.2절 Mermaid 시퀀스 다이어그램에 AI가 `BEGIN; UPDATE …; COMMIT`처럼 SQL을 세미콜론으로 적었다. Mermaid는 `;`를 줄 끝으로 읽어 다이어그램 전체가 "Syntax error"로 바뀌었다.
+- **알게 된 방법**: PDF를 만들기 전 리포트 HTML을 화면으로 찍어 그림을 하나씩 확인하다가 발견했다. 마크다운 문법 검사로는 잡히지 않는 오류였다.
+- **고친 것**: 세미콜론을 화살표(→)로 바꾸고, 렌더링된 문서에서 다이어그램 4개(flowchart 3, sequence 1)가 모두 그려지고 "Syntax error"가 0건인 것을 확인했다.
 
 ## 10. 회고
 - **잘된 점**: 측정을 "개선 전 → 개선 후" 한 쌍으로 설계하고, 차이를 Terraform 변수 하나로 만들었다(`cache_enabled`, `hc_*`, `insecure_*`). 그래서 모든 비교가 같은 코드·같은 환경에서 이뤄졌고, 변경 내역이 plan으로 남았다.
