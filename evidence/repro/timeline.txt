@@ -3,3 +3,5 @@ destroy_end=2026-12-13 21:22:46 elapsed=419s Destroy complete! Resources: 71 des
 apply_start=2026-12-13 21:23:19
 apply_end=2026-12-13 21:40:11 elapsed=1012s Apply complete! Resources: 71 added, 0 changed, 0 destroyed.
 service_ok=2026-12-13 21:41:20 targets healthy healthy, /readyz 200, /api/events 200 (apply_end 후 69s)
+final_destroy_start=2026-12-13 21:44:31
+final_destroy_end=2026-12-13 21:50:43 elapsed=372s exit=0 Destroy complete! Resources: 71 destroyed.
