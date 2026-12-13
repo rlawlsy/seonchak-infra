@@ -8,8 +8,8 @@ LABEL=${1:-run}
 OUT=tmp/s4-$LABEL; mkdir -p "$OUT"
 ALB=$(terraform -chdir=terraform output -raw alb_url | sed 's#http://##')
 ASG=$(terraform -chdir=terraform output -raw asg_name)
-IID=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-  --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text)
+IID=${IID:-$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+  --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text)}
 echo "instance=$IID start=$(date +%s) ($(date '+%H:%M:%S'))" | tee "$OUT/meta.txt"
 
 read -r -d '' CMD <<EOF || true

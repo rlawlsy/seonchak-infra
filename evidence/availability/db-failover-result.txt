@@ -1,0 +1,3 @@
+requests=2401 failed_or_timeout=113 success_rate=95.294%
+first_fail=1797163887 last_fail=1797163956 seconds_with_fail=32 window=70s
+from_injection: first_fail=+11s last_fail=+80s

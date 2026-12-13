@@ -1,0 +1,8 @@
+Success	[1] user_data에 토큰 없음
+[2] 외부(내 ALB):80으로 전송 시도
+    결과 HTTP=000 (000이면 연결 실패/차단)
+[3] 훔친 토큰으로 관리자 API 호출
+    토큰이 없어 시도 불가
+	
+old token -> HTTP 401
+new token -> HTTP 200

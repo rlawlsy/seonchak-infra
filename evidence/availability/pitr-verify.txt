@@ -1,0 +1,3 @@
+Success	source events=4 taken=1000 registrations=1000 last=2026-12-13T11:37:02.256Z
+restored events=4 taken=0 registrations=0 last=null
+	

@@ -1,0 +1,5 @@
+2026-12-13T11:52:53.459Z	Reset master credentials
+2026-12-13T12:11:24.772Z	Multi-AZ instance failover started. 
+2026-12-13T12:11:45.881Z	DB instance restarted
+2026-12-13T12:12:08.378Z	Multi-AZ instance failover completed
+2026-12-13T12:12:08.378Z	The user requested a failover of the DB instance.
