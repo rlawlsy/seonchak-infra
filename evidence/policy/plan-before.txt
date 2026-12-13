@@ -1,0 +1,2014 @@
+data.aws_availability_zones.available: Reading...
+data.aws_ssm_parameter.al2023: Reading...
+data.aws_elb_service_account.main: Reading...
+data.aws_iam_policy_document.ec2_assume: Reading...
+data.aws_caller_identity.current: Reading...
+data.aws_elb_service_account.main: Read complete after 0s [id=783225319266]
+data.aws_iam_policy_document.flow_assume: Reading...
+data.aws_iam_policy_document.ec2_assume: Read complete after 0s [id=2851119427]
+data.aws_iam_policy_document.flow_assume: Read complete after 0s [id=2717921857]
+data.aws_caller_identity.current: Read complete after 0s [id=************]
+data.aws_ssm_parameter.al2023: Read complete after 1s [id=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64]
+data.aws_availability_zones.available: Read complete after 1s [id=ap-southeast-2]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.alb_logs will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "alb_logs" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "s3:PutObject",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "AllowElbLogDelivery"
+
+          + principals {
+              + identifiers = [
+                  + "arn:aws:iam::783225319266:root",
+                ]
+              + type        = "AWS"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "s3:*",
+            ]
+          + effect    = "Deny"
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+            ]
+          + sid       = "DenyInsecureTransport"
+
+          + condition {
+              + test     = "Bool"
+              + values   = [
+                  + "false",
+                ]
+              + variable = "aws:SecureTransport"
+            }
+
+          + principals {
+              + identifiers = [
+                  + "*",
+                ]
+              + type        = "*"
+            }
+        }
+    }
+
+  # data.aws_iam_policy_document.app_secrets will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "app_secrets" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "secretsmanager:GetSecretValue",
+            ]
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+            ]
+          + sid       = "ReadOnlyOwnSecrets"
+        }
+    }
+
+  # data.aws_iam_policy_document.flow will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "flow" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:DescribeLogStreams",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+        }
+    }
+
+  # aws_autoscaling_group.app will be created
+  + resource "aws_autoscaling_group" "app" {
+      + arn                              = (known after apply)
+      + availability_zones               = (known after apply)
+      + default_cooldown                 = (known after apply)
+      + default_instance_warmup          = 120
+      + desired_capacity                 = 2
+      + enabled_metrics                  = [
+          + "GroupDesiredCapacity",
+          + "GroupInServiceInstances",
+          + "GroupTotalInstances",
+        ]
+      + force_delete                     = false
+      + force_delete_warm_pool           = false
+      + health_check_grace_period        = 180
+      + health_check_type                = "ELB"
+      + id                               = (known after apply)
+      + ignore_failed_scaling_activities = false
+      + load_balancers                   = (known after apply)
+      + max_size                         = 4
+      + metrics_granularity              = "1Minute"
+      + min_size                         = 2
+      + name                             = "seonchak-app"
+      + name_prefix                      = (known after apply)
+      + predicted_capacity               = (known after apply)
+      + protect_from_scale_in            = false
+      + region                           = "ap-southeast-2"
+      + service_linked_role_arn          = (known after apply)
+      + target_group_arns                = (known after apply)
+      + vpc_zone_identifier              = (known after apply)
+      + wait_for_capacity_timeout        = "10m"
+      + warm_pool_size                   = (known after apply)
+
+      + availability_zone_distribution (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + instance_lifecycle_policy (known after apply)
+
+      + instance_refresh {
+          + strategy = "Rolling"
+
+          + preferences {
+              + instance_warmup              = "120"
+              + max_healthy_percentage       = 100
+              + min_healthy_percentage       = 50
+              + scale_in_protected_instances = "Ignore"
+              + skip_matching                = false
+              + standby_instances            = "Ignore"
+            }
+        }
+
+      + launch_template {
+          + id      = (known after apply)
+          + name    = (known after apply)
+          + version = (known after apply)
+        }
+
+      + mixed_instances_policy (known after apply)
+
+      + tag {
+          + key                 = "Name"
+          + propagate_at_launch = true
+          + value               = "seonchak-app"
+        }
+
+      + traffic_source (known after apply)
+    }
+
+  # aws_autoscaling_policy.cpu will be created
+  + resource "aws_autoscaling_policy" "cpu" {
+      + arn                     = (known after apply)
+      + autoscaling_group_name  = "seonchak-app"
+      + enabled                 = true
+      + id                      = (known after apply)
+      + metric_aggregation_type = (known after apply)
+      + name                    = "seonchak-cpu-target"
+      + policy_type             = "TargetTrackingScaling"
+      + region                  = "ap-southeast-2"
+
+      + target_tracking_configuration {
+          + disable_scale_in = false
+          + target_value     = 50
+
+          + predefined_metric_specification {
+              + predefined_metric_type = "ASGAverageCPUUtilization"
+            }
+        }
+    }
+
+  # aws_budgets_budget.monthly[0] will be created
+  + resource "aws_budgets_budget" "monthly" {
+      + account_id        = (known after apply)
+      + arn               = (known after apply)
+      + budget_type       = "COST"
+      + id                = (known after apply)
+      + limit_amount      = "30"
+      + limit_unit        = "USD"
+      + name              = "seonchak-monthly"
+      + name_prefix       = (known after apply)
+      + tags_all          = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + time_period_end   = "2087-06-15_00:00"
+      + time_period_start = (known after apply)
+      + time_unit         = "MONTHLY"
+
+      + cost_filter (known after apply)
+
+      + cost_types (known after apply)
+
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "alert@example.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 80
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "FORECASTED"
+          + subscriber_email_addresses = [
+              + "alert@example.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 100
+          + threshold_type             = "PERCENTAGE"
+        }
+    }
+
+  # aws_cloudwatch_dashboard.main will be created
+  + resource "aws_cloudwatch_dashboard" "main" {
+      + dashboard_arn  = (known after apply)
+      + dashboard_body = (known after apply)
+      + dashboard_name = "seonchak-overview"
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+    }
+
+  # aws_cloudwatch_log_group.flow will be created
+  + resource "aws_cloudwatch_log_group" "flow" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/seonchak/vpc-flow"
+      + name_prefix                 = (known after apply)
+      + region                      = "ap-southeast-2"
+      + retention_in_days           = 30
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+    }
+
+  # aws_cloudwatch_log_metric_filter.egress_reject will be created
+  + resource "aws_cloudwatch_log_metric_filter" "egress_reject" {
+      + apply_on_transformed_logs = (known after apply)
+      + id                        = (known after apply)
+      + log_group_name            = "/seonchak/vpc-flow"
+      + name                      = "seonchak-app-egress-reject"
+      + pattern                   = "[version, account, eni, src=10.20.10.* || src=10.20.11.*, dst, srcport, dstport!=443, protocol, packets, bytes, start, end, action=\"REJECT\", status]"
+      + region                    = "ap-southeast-2"
+
+      + metric_transformation {
+          + name      = "AppEgressReject"
+          + namespace = "Seonchak/Security"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.alb_5xx_rate will be created
+  + resource "aws_cloudwatch_metric_alarm" "alb_5xx_rate" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "ALB 5xx 비율 > 1% (SLO 99.9% 위협)"
+      + alarm_name                            = "seonchak-alb-5xx-rate"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + ok_actions                            = (known after apply)
+      + region                                = "ap-southeast-2"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+
+      + metric_query {
+          + id          = "e5"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "HTTPCode_ELB_5XX_Count"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "req"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "RequestCount"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "t5"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "HTTPCode_Target_5XX_Count"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + expression  = "100 * (e5 + t5) / MAX([req, 1])"
+          + id          = "rate"
+          + label       = "5xx %"
+          + return_data = true
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.db_cpu will be created
+  + resource "aws_cloudwatch_metric_alarm" "db_cpu" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "RDS CPU > 80%"
+      + alarm_name                            = "seonchak-db-cpu"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "seonchak-db"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/RDS"
+      + period                                = 60
+      + region                                = "ap-southeast-2"
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "missing"
+    }
+
+  # aws_cloudwatch_metric_alarm.egress_reject will be created
+  + resource "aws_cloudwatch_metric_alarm" "egress_reject" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "앱 서버의 비정상 아웃바운드 시도 감지"
+      + alarm_name                            = "seonchak-app-egress-reject"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "AppEgressReject"
+      + namespace                             = "Seonchak/Security"
+      + period                                = 60
+      + region                                = "ap-southeast-2"
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.latency_p95 will be created
+  + resource "aws_cloudwatch_metric_alarm" "latency_p95" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "타깃 응답 시간 p95 > 300ms"
+      + alarm_name                            = "seonchak-latency-p95"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + extended_statistic                    = "p95"
+      + id                                    = (known after apply)
+      + metric_name                           = "TargetResponseTime"
+      + namespace                             = "AWS/ApplicationELB"
+      + period                                = 60
+      + region                                = "ap-southeast-2"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + threshold                             = 0.3
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.unhealthy_hosts will be created
+  + resource "aws_cloudwatch_metric_alarm" "unhealthy_hosts" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "비정상 타깃이 1대 이상"
+      + alarm_name                            = "seonchak-unhealthy-hosts"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "UnHealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "ap-southeast-2"
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_db_instance.main will be created
+  + resource "aws_db_instance" "main" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 20
+      + apply_immediately                     = true
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 7
+      + backup_target                         = (known after apply)
+      + backup_window                         = "18:00-18:30"
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "seonchak"
+      + db_subnet_group_name                  = "seonchak-db"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = false
+      + domain_fqdn                           = (known after apply)
+      + enabled_cloudwatch_logs_exports       = [
+          + "postgresql",
+        ]
+      + endpoint                              = (known after apply)
+      + engine                                = "postgres"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "16"
+      + engine_version_actual                 = (known after apply)
+      + hosted_zone_id                        = (known after apply)
+      + iam_database_authentication_enabled   = true
+      + id                                    = (known after apply)
+      + identifier                            = "seonchak-db"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t4g.micro"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = "sun:19:00-sun:19:30"
+      + manage_master_user_password           = true
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = true
+      + multi_tenant                          = (known after apply)
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = "seonchak-pg16"
+      + password_wo                           = (write-only attribute)
+      + performance_insights_enabled          = false
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = (known after apply)
+      + publicly_accessible                   = false
+      + region                                = "ap-southeast-2"
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = true
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags_all                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + timezone                              = (known after apply)
+      + upgrade_rollout_order                 = (known after apply)
+      + username                              = "seonchak_admin"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # aws_db_parameter_group.pg will be created
+  + resource "aws_db_parameter_group" "pg" {
+      + arn          = (known after apply)
+      + description  = "Managed by Terraform"
+      + family       = "postgres16"
+      + id           = (known after apply)
+      + name         = "seonchak-pg16"
+      + name_prefix  = (known after apply)
+      + region       = "ap-southeast-2"
+      + skip_destroy = false
+      + tags_all     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_connections"
+          + value        = "1"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_disconnections"
+          + value        = "1"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "rds.force_ssl"
+          + value        = "1"
+        }
+    }
+
+  # aws_db_subnet_group.main will be created
+  + resource "aws_db_subnet_group" "main" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "seonchak-db"
+      + name_prefix             = (known after apply)
+      + region                  = "ap-southeast-2"
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # aws_default_security_group.default will be created
+  + resource "aws_default_security_group" "default" {
+      + arn                    = (known after apply)
+      + description            = (known after apply)
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "seonchak-default-deny"
+        }
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-default-deny"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_eip.nat[0] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + region               = "ap-southeast-2"
+      + tags                 = {
+          + "Name" = "seonchak-nat-eip-0"
+        }
+      + tags_all             = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-nat-eip-0"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+    }
+
+  # aws_elasticache_replication_group.main will be created
+  + resource "aws_elasticache_replication_group" "main" {
+      + apply_immediately              = true
+      + arn                            = (known after apply)
+      + at_rest_encryption_enabled     = "true"
+      + auth_token_wo                  = (write-only attribute)
+      + auto_minor_version_upgrade     = (known after apply)
+      + automatic_failover_enabled     = true
+      + cluster_enabled                = (known after apply)
+      + cluster_mode                   = (known after apply)
+      + configuration_endpoint_address = (known after apply)
+      + data_tiering_enabled           = (known after apply)
+      + description                    = "Seonchak cache and seat gate"
+      + durability                     = (known after apply)
+      + engine                         = "redis"
+      + engine_version                 = "7.1"
+      + engine_version_actual          = (known after apply)
+      + global_replication_group_id    = (known after apply)
+      + id                             = (known after apply)
+      + ip_discovery                   = (known after apply)
+      + maintenance_window             = (known after apply)
+      + member_clusters                = (known after apply)
+      + multi_az_enabled               = true
+      + network_type                   = (known after apply)
+      + node_type                      = "cache.t4g.micro"
+      + num_cache_clusters             = 2
+      + num_node_groups                = (known after apply)
+      + parameter_group_name           = (known after apply)
+      + port                           = 6379
+      + primary_endpoint_address       = (known after apply)
+      + reader_endpoint_address        = (known after apply)
+      + region                         = "ap-southeast-2"
+      + replicas_per_node_group        = (known after apply)
+      + replication_group_id           = "seonchak-redis"
+      + security_group_ids             = (known after apply)
+      + security_group_names           = (known after apply)
+      + snapshot_retention_limit       = 1
+      + snapshot_window                = "17:00-18:00"
+      + subnet_group_name              = "seonchak-redis"
+      + tags_all                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + transit_encryption_enabled     = true
+      + transit_encryption_mode        = (known after apply)
+
+      + node_group_configuration (known after apply)
+    }
+
+  # aws_elasticache_subnet_group.main will be created
+  + resource "aws_elasticache_subnet_group" "main" {
+      + arn         = (known after apply)
+      + description = "Managed by Terraform"
+      + id          = (known after apply)
+      + name        = "seonchak-redis"
+      + region      = "ap-southeast-2"
+      + subnet_ids  = (known after apply)
+      + tags_all    = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id      = (known after apply)
+    }
+
+  # aws_flow_log.vpc will be created
+  + resource "aws_flow_log" "vpc" {
+      + arn                      = (known after apply)
+      + iam_role_arn             = (known after apply)
+      + id                       = (known after apply)
+      + log_destination          = (known after apply)
+      + log_destination_type     = "cloud-watch-logs"
+      + log_format               = (known after apply)
+      + max_aggregation_interval = 60
+      + region                   = "ap-southeast-2"
+      + tags_all                 = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + traffic_type             = "ALL"
+      + vpc_id                   = (known after apply)
+    }
+
+  # aws_iam_instance_profile.app will be created
+  + resource "aws_iam_instance_profile" "app" {
+      + arn         = (known after apply)
+      + create_date = (known after apply)
+      + id          = (known after apply)
+      + name        = "seonchak-app"
+      + name_prefix = (known after apply)
+      + path        = "/"
+      + role        = "seonchak-app"
+      + tags_all    = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + unique_id   = (known after apply)
+    }
+
+  # aws_iam_role.app will be created
+  + resource "aws_iam_role" "app" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "seonchak-app"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.flow will be created
+  + resource "aws_iam_role" "flow" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "vpc-flow-logs.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "seonchak-flow-logs"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.app_secrets will be created
+  + resource "aws_iam_role_policy" "app_secrets" {
+      + id          = (known after apply)
+      + name        = "read-app-secrets"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.flow will be created
+  + resource "aws_iam_role_policy" "flow" {
+      + id          = (known after apply)
+      + name        = "write-flow-logs"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy_attachment.app_ssm will be created
+  + resource "aws_iam_role_policy_attachment" "app_ssm" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      + role       = "seonchak-app"
+    }
+
+  # aws_internet_gateway.main will be created
+  + resource "aws_internet_gateway" "main" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + region   = "ap-southeast-2"
+      + tags     = {
+          + "Name" = "seonchak-igw"
+        }
+      + tags_all = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-igw"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # aws_launch_template.app will be created
+  + resource "aws_launch_template" "app" {
+      + arn             = (known after apply)
+      + default_version = (known after apply)
+      + id              = (known after apply)
+      + image_id        = (sensitive value)
+      + instance_type   = "t3.small"
+      + latest_version  = (known after apply)
+      + name            = (known after apply)
+      + name_prefix     = "seonchak-app-"
+      + region          = "ap-southeast-2"
+      + tags_all        = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + user_data       = (sensitive value)
+
+      + block_device_mappings {
+          + device_name = "/dev/xvda"
+
+          + ebs {
+              + delete_on_termination      = "true"
+              + encrypted                  = "true"
+              + iops                       = (known after apply)
+              + throughput                 = (known after apply)
+              + volume_initialization_rate = (known after apply)
+              + volume_size                = 8
+              + volume_type                = "gp3"
+            }
+        }
+
+      + iam_instance_profile {
+          + arn = (known after apply)
+        }
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = (known after apply)
+          + http_put_response_hop_limit = 1
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + monitoring {
+          + enabled = true
+        }
+
+      + network_interfaces {
+          + associate_public_ip_address = "false"
+          + security_groups             = (known after apply)
+        }
+
+      + tag_specifications {
+          + resource_type = "instance"
+          + tags          = {
+              + "Name" = "seonchak-app"
+            }
+        }
+      + tag_specifications {
+          + resource_type = "volume"
+          + tags          = {
+              + "Name" = "seonchak-app"
+            }
+        }
+    }
+
+  # aws_lb.main will be created
+  + resource "aws_lb" "main" {
+      + arn                                                          = (known after apply)
+      + arn_suffix                                                   = (known after apply)
+      + client_keep_alive                                            = 3600
+      + desync_mitigation_mode                                       = "defensive"
+      + dns_name                                                     = (known after apply)
+      + drop_invalid_header_fields                                   = true
+      + enable_deletion_protection                                   = false
+      + enable_http2                                                 = true
+      + enable_prefix_for_ipv6_source_nat                            = (known after apply)
+      + enable_tls_version_and_cipher_suite_headers                  = false
+      + enable_waf_fail_open                                         = false
+      + enable_xff_client_port                                       = false
+      + enable_zonal_shift                                           = false
+      + enforce_security_group_inbound_rules_on_private_link_traffic = (known after apply)
+      + id                                                           = (known after apply)
+      + idle_timeout                                                 = 60
+      + internal                                                     = false
+      + ip_address_type                                              = (known after apply)
+      + load_balancer_type                                           = "application"
+      + name                                                         = "seonchak-alb"
+      + name_prefix                                                  = (known after apply)
+      + preserve_host_header                                         = false
+      + region                                                       = "ap-southeast-2"
+      + secondary_ips_auto_assigned_per_subnet                       = (known after apply)
+      + security_groups                                              = (known after apply)
+      + subnets                                                      = (known after apply)
+      + tags_all                                                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                                                       = (known after apply)
+      + xff_header_processing_mode                                   = "append"
+      + zone_id                                                      = (known after apply)
+
+      + access_logs {
+          + bucket  = (known after apply)
+          + enabled = true
+          + prefix  = "alb"
+        }
+
+      + subnet_mapping (known after apply)
+    }
+
+  # aws_lb_listener.http will be created
+  + resource "aws_lb_listener" "http" {
+      + arn                                                                   = (known after apply)
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 80
+      + protocol                                                              = "HTTP"
+      + region                                                                = "ap-southeast-2"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = (known after apply)
+      + tags_all                                                              = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # aws_lb_target_group.app will be created
+  + resource "aws_lb_target_group" "app" {
+      + arn                                = (known after apply)
+      + arn_suffix                         = (known after apply)
+      + connection_termination             = (known after apply)
+      + deregistration_delay               = "300"
+      + id                                 = (known after apply)
+      + ip_address_type                    = (known after apply)
+      + lambda_multi_value_headers_enabled = false
+      + load_balancer_arns                 = (known after apply)
+      + load_balancing_algorithm_type      = (known after apply)
+      + load_balancing_anomaly_mitigation  = (known after apply)
+      + load_balancing_cross_zone_enabled  = (known after apply)
+      + name                               = "seonchak-app"
+      + name_prefix                        = (known after apply)
+      + port                               = 8080
+      + preserve_client_ip                 = (known after apply)
+      + protocol                           = "HTTP"
+      + protocol_version                   = (known after apply)
+      + proxy_protocol_v2                  = false
+      + region                             = "ap-southeast-2"
+      + slow_start                         = 0
+      + tags_all                           = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + target_type                        = "instance"
+      + vpc_id                             = (known after apply)
+
+      + health_check {
+          + enabled             = true
+          + healthy_threshold   = 3
+          + interval            = 30
+          + matcher             = "200"
+          + path                = "/healthz"
+          + port                = "traffic-port"
+          + protocol            = "HTTP"
+          + timeout             = 5
+          + unhealthy_threshold = 5
+        }
+
+      + stickiness (known after apply)
+
+      + target_failover (known after apply)
+
+      + target_group_health (known after apply)
+
+      + target_health_state (known after apply)
+    }
+
+  # aws_nat_gateway.main[0] will be created
+  + resource "aws_nat_gateway" "main" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + auto_provision_zones               = (known after apply)
+      + auto_scaling_ips                   = (known after apply)
+      + availability_mode                  = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + region                             = "ap-southeast-2"
+      + regional_nat_gateway_address       = (known after apply)
+      + regional_nat_gateway_auto_mode     = (known after apply)
+      + route_table_id                     = (known after apply)
+      + secondary_allocation_ids           = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Name" = "seonchak-nat-0"
+        }
+      + tags_all                           = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-nat-0"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                             = (known after apply)
+    }
+
+  # aws_route_table.app[0] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-southeast-2"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + nat_gateway_id             = (known after apply)
+                # (12 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Name" = "seonchak-rt-app-0"
+        }
+      + tags_all         = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-rt-app-0"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table.app[1] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-southeast-2"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + nat_gateway_id             = (known after apply)
+                # (12 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Name" = "seonchak-rt-app-1"
+        }
+      + tags_all         = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-rt-app-1"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table.data will be created
+  + resource "aws_route_table" "data" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-southeast-2"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "seonchak-rt-data"
+        }
+      + tags_all         = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-rt-data"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-southeast-2"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (12 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Name" = "seonchak-rt-public"
+        }
+      + tags_all         = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-rt-public"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table_association.app[0] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.app[1] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.data[0] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.data[1] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_s3_bucket.alb_logs will be created
+  + resource "aws_s3_bucket" "alb_logs" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "seonchak-alb-logs-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = true
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-southeast-2"
+      + request_payer               = (known after apply)
+      + tags_all                    = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_lifecycle_configuration.alb_logs will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "alb_logs" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + region                                 = "ap-southeast-2"
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "expire-30d"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + abort_incomplete_multipart_upload {
+              + days_after_initiation = 1
+            }
+
+          + expiration {
+              + days                         = 30
+              + expired_object_delete_marker = false
+            }
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          + noncurrent_version_expiration {
+              + noncurrent_days = 7
+            }
+        }
+    }
+
+  # aws_s3_bucket_policy.alb_logs will be created
+  + resource "aws_s3_bucket_policy" "alb_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+      + region = "ap-southeast-2"
+    }
+
+  # aws_s3_bucket_public_access_block.alb_logs will be created
+  + resource "aws_s3_bucket_public_access_block" "alb_logs" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-southeast-2"
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_server_side_encryption_configuration.alb_logs will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "alb_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "ap-southeast-2"
+
+      + rule {
+          + blocked_encryption_types = (known after apply)
+          + bucket_key_enabled       = (known after apply)
+
+          + apply_server_side_encryption_by_default {
+              + kms_master_key_id = (known after apply)
+              + sse_algorithm     = "AES256"
+            }
+        }
+    }
+
+  # aws_s3_bucket_versioning.alb_logs will be created
+  + resource "aws_s3_bucket_versioning" "alb_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "ap-southeast-2"
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # aws_secretsmanager_secret.admin_token will be created
+  + resource "aws_secretsmanager_secret" "admin_token" {
+      + arn                            = (known after apply)
+      + description                    = "Seonchak admin API token"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = (known after apply)
+      + name_prefix                    = "seonchak-admin-token-"
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "ap-southeast-2"
+      + tags_all                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+    }
+
+  # aws_secretsmanager_secret_version.admin_token will be created
+  + resource "aws_secretsmanager_secret_version" "admin_token" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + region               = "ap-southeast-2"
+      + secret_arn           = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "Internet to ALB HTTP"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "seonchak-alb"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "seonchak-alb"
+        }
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-alb"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "App servers, only from ALB"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "seonchak-app"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "seonchak-app"
+        }
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-app"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_security_group.db will be created
+  + resource "aws_security_group" "db" {
+      + arn                    = (known after apply)
+      + description            = "PostgreSQL, only from app"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "seonchak-db"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "seonchak-db"
+        }
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-db"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_security_group.redis will be created
+  + resource "aws_security_group" "redis" {
+      + arn                    = (known after apply)
+      + description            = "Redis, only from app"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "seonchak-redis"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "seonchak-redis"
+        }
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-redis"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_sns_topic.alerts will be created
+  + resource "aws_sns_topic" "alerts" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = "alias/aws/sns"
+      + maximum_message_size        = (known after apply)
+      + name                        = "seonchak-alerts"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-southeast-2"
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic_subscription.email[0] will be created
+  + resource "aws_sns_topic_subscription" "email" {
+      + arn                             = (known after apply)
+      + confirmation_timeout_in_minutes = 1
+      + confirmation_was_authenticated  = (known after apply)
+      + endpoint                        = "alert@example.com"
+      + endpoint_auto_confirms          = false
+      + filter_policy_scope             = (known after apply)
+      + id                              = (known after apply)
+      + owner_id                        = (known after apply)
+      + pending_confirmation            = (known after apply)
+      + protocol                        = "email"
+      + raw_message_delivery            = false
+      + region                          = "ap-southeast-2"
+      + topic_arn                       = (known after apply)
+    }
+
+  # aws_subnet.app[0] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.10.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-app-ap-southeast-2a"
+          + "Tier" = "app"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-app-ap-southeast-2a"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "app"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.app[1] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.11.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-app-ap-southeast-2b"
+          + "Tier" = "app"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-app-ap-southeast-2b"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "app"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.data[0] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.20.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-data-ap-southeast-2a"
+          + "Tier" = "data"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-data-ap-southeast-2a"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "data"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.data[1] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.21.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-data-ap-southeast-2b"
+          + "Tier" = "data"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-data-ap-southeast-2b"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "data"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.0.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-public-ap-southeast-2a"
+          + "Tier" = "public"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-public-ap-southeast-2a"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-2b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "seonchak-public-ap-southeast-2b"
+          + "Tier" = "public"
+        }
+      + tags_all                                       = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-public-ap-southeast-2b"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+          + "Tier"      = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_vpc.main will be created
+  + resource "aws_vpc" "main" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.20.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + network_firewall_association         = (known after apply)
+      + owner_id                             = (known after apply)
+      + region                               = "ap-southeast-2"
+      + tags                                 = {
+          + "Name" = "seonchak-vpc"
+        }
+      + tags_all                             = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "seonchak-vpc"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+    }
+
+  # aws_vpc_security_group_egress_rule.alb_to_app will be created
+  + resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+      + arn                          = (known after apply)
+      + description                  = "ALB to app port"
+      + from_port                    = 8080
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 8080
+    }
+
+  # aws_vpc_security_group_egress_rule.app_all[0] will be created
+  + resource "aws_vpc_security_group_egress_rule" "app_all" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "INSECURE demo: all egress"
+      + id                     = (known after apply)
+      + ip_protocol            = "-1"
+      + region                 = "ap-southeast-2"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+    }
+
+  # aws_vpc_security_group_egress_rule.app_to_db will be created
+  + resource "aws_vpc_security_group_egress_rule" "app_to_db" {
+      + arn                          = (known after apply)
+      + description                  = "App to PostgreSQL"
+      + from_port                    = 5432
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 5432
+    }
+
+  # aws_vpc_security_group_egress_rule.app_to_redis will be created
+  + resource "aws_vpc_security_group_egress_rule" "app_to_redis" {
+      + arn                          = (known after apply)
+      + description                  = "App to Redis"
+      + from_port                    = 6379
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 6379
+    }
+
+  # aws_vpc_security_group_ingress_rule.alb_http["0.0.0.0/0"] will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTP from allowed CIDR"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-southeast-2"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                = 80
+    }
+
+  # aws_vpc_security_group_ingress_rule.app_from_alb will be created
+  + resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+      + arn                          = (known after apply)
+      + description                  = "App port from ALB"
+      + from_port                    = 8080
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 8080
+    }
+
+  # aws_vpc_security_group_ingress_rule.db_from_app will be created
+  + resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+      + arn                          = (known after apply)
+      + description                  = "PostgreSQL from app"
+      + from_port                    = 5432
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 5432
+    }
+
+  # aws_vpc_security_group_ingress_rule.redis_from_app will be created
+  + resource "aws_vpc_security_group_ingress_rule" "redis_from_app" {
+      + arn                          = (known after apply)
+      + description                  = "Redis from app"
+      + from_port                    = 6379
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "ap-southeast-2"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Course"    = "infra-final-2026"
+          + "ManagedBy" = "terraform"
+          + "Owner"     = "kimjinyoung"
+          + "Project"   = "seonchak"
+        }
+      + to_port                      = 6379
+    }
+
+  # random_password.admin_token will be created
+  + resource "random_password" "admin_token" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + keepers     = {
+          + "version" = "1"
+        }
+      + length      = 40
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+Plan: 71 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + admin_secret_arn = (known after apply)
+  + alb_logs_bucket  = (known after apply)
+  + alb_url          = (known after apply)
+  + asg_name         = "seonchak-app"
+  + dashboard_url    = "https://ap-southeast-2.console.aws.amazon.com/cloudwatch/home?region=ap-southeast-2#dashboards:name=seonchak-overview"
+  + db_identifier    = "seonchak-db"
+  + flow_log_group   = "/seonchak/vpc-flow"
+  + redis_group_id   = (known after apply)
+  + target_group_arn = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "tfplan"

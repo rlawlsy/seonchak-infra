@@ -1,0 +1,9 @@
+-var=cache_enabled=false
+-var=redis_gate=false
+-var=insecure_token_in_user_data=true
+-var=insecure_open_egress=true
+-var=hc_interval=30
+-var=hc_timeout=5
+-var=hc_unhealthy_threshold=5
+-var=hc_healthy_threshold=3
+-var=deregistration_delay=300

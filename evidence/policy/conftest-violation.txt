@@ -1,0 +1,3 @@
+FAIL - plan-bad.json - main - [SIZE-CAP] aws_launch_template.app: instance_type m5.2xlarge는 허용 목록 밖입니다
+
+9 tests, 8 passed, 0 warnings, 1 failure, 0 exceptions

@@ -18,3 +18,4 @@ node_modules/
 # local scratch
 tmp/
 **/.tflint.d/
+tmp/

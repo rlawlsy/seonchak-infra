@@ -1,0 +1,328 @@
+{
+ "ec2_t3_small_hr": [
+  {
+   "desc": "$0.0264 per On Demand Linux t3.small Instance Hour",
+   "unit": "Hrs",
+   "usd": 0.0264
+  }
+ ],
+ "rds_t4g_micro_multiaz_hr": [
+  {
+   "desc": "$ 0.051 per RDS db.t4g.micro Multi-AZ instance hour (or partial hour) running PostgreSQL",
+   "unit": "Hrs",
+   "usd": 0.051
+  }
+ ],
+ "rds_t4g_micro_single_hr": [
+  {
+   "desc": "$ 0.025 per RDS db.t4g.micro Single-AZ instance hour (or partial hour) running PostgreSQL",
+   "unit": "Hrs",
+   "usd": 0.025
+  },
+  {
+   "desc": "$ 0.025 per RDS db.t4g.micro Single-AZ unused capacity reservation hour (or partial hour) for PostgreSQL",
+   "unit": "Hrs",
+   "usd": 0.025
+  }
+ ],
+ "rds_gp3_multiaz_gbmo": [
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running PostgreSQL",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Db2",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running MariaDB",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running MySQL",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running  SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running  SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Db2 CE (BYOL)",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Db2",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Db2",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Db2",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "$0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running Oracle",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  },
+  {
+   "desc": "USD 0.276 per GB-month of provisioned GP3 storage for Multi-AZ deployments running  SQL Server",
+   "unit": "GB-Mo",
+   "usd": 0.276
+  }
+ ],
+ "redis_t4g_micro_hr": [
+  {
+   "desc": "$0.024 per T4G Micro Cache node-hour (or partial hour) running Redis",
+   "unit": "Hrs",
+   "usd": 0.024
+  },
+  {
+   "desc": "$0.038 per Hr for ExtendedSupportYr3-NodeUsage:cache.t4g.micro in Asia Pacific (Sydney)",
+   "unit": "Hrs",
+   "usd": 0.038
+  },
+  {
+   "desc": "$0.019 per Hr for ExtendedSupportYr1_Yr2-NodeUsage:cache.t4g.micro in Asia Pacific (Sydney)",
+   "unit": "Hrs",
+   "usd": 0.019
+  }
+ ],
+ "alb": [
+  {
+   "desc": "$0.008 per used Application load balancer capacity unit-hour (or partial hour)",
+   "unit": "LCU-Hrs",
+   "usd": 0.008
+  },
+  {
+   "desc": "$0.0056 per associated Application load balancer Trust Store unit-hour ",
+   "unit": "Hrs",
+   "usd": 0.0056
+  },
+  {
+   "desc": "$0.0 per LCU-Hrs for Outposts-LCUUsage:LoadBalancing:Application in Asia Pacific (Sydney)",
+   "unit": "LCU-Hrs",
+   "usd": 0.0
+  },
+  {
+   "desc": "$0.0252 per Hrs for Outposts-LoadBalancerUsage:LoadBalancing:Application in Asia Pacific (Sydney)",
+   "unit": "Hrs",
+   "usd": 0.0252
+  },
+  {
+   "desc": "$0.0252 per Application LoadBalancer-hour (or partial hour)",
+   "unit": "Hrs",
+   "usd": 0.0252
+  },
+  {
+   "desc": "$0.008 per reserved Application load balancer capacity unit-hour",
+   "unit": "ReservedLCU-Hr",
+   "usd": 0.008
+  }
+ ],
+ "nat": [
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayDirectConnect)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "Charge for per GB data processed by NAT Gateways",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (CloudWANS2SVPN)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (CloudWANConnect)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (CloudWANDirectConnect)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayVPC)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayVPN)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (CloudWANS2SVPN)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (CloudWANDirectConnect)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayVPC)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (CloudWANVPC)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayConnect)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayPeering)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayConcentratorVPN)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB Data Processed by NAT Gateways",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayDirectConnect)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per NAT Gateway Hour",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayPeering)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (CloudWANConnect)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (CloudWANVPC)",
+   "unit": "GB",
+   "usd": 0.059
+  },
+  {
+   "desc": "Hourly charge for Regional NAT Gateways",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayConnect)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per Regional NAT Gateway Hour (TransitGatewayConcentratorVPN)",
+   "unit": "Hrs",
+   "usd": 0.059
+  },
+  {
+   "desc": "$0.059 per GB data processed by Regional NAT Gateways (TransitGatewayVPN)",
+   "unit": "GB",
+   "usd": 0.059
+  }
+ ],
+ "ebs_gp3_gbmo": [
+  {
+   "desc": "$0.1920 per GB-month of General Purpose (gp3) with multi-az-1 configuration provisioned storage - Asia Pacific (Sydney)",
+   "unit": "GB-Mo",
+   "usd": 0.192
+  },
+  {
+   "desc": "$0.096 per GB-month of General Purpose (gp3) provisioned storage - Asia Pacific (Sydney)",
+   "unit": "GB-Mo",
+   "usd": 0.096
+  }
+ ]
+}

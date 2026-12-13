@@ -45,7 +45,7 @@ resource "aws_db_instance" "main" {
   parameter_group_name   = aws_db_parameter_group.pg.name
 
   backup_retention_period = var.db_backup_retention_days
-  backup_window           = "18:00-18:30" # KST 03:00
+  backup_window           = "18:00-18:30" # UTC, KST 03:00
   maintenance_window      = "sun:19:00-sun:19:30"
   copy_tags_to_snapshot   = true
 
