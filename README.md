@@ -34,14 +34,14 @@ flowchart LR
 
 ## 저장소 구성
 ```
-├─ app/          # Node.js 신청 API (pg, redis)
+├─ app/          # Node.js 신청 API (pg, redis), test/(정합성·장애·오픈 시각 테스트)
 ├─ terraform/    # 인프라 코드, policy/(Conftest), templates/user_data
 ├─ tests/        # k6 부하·고정 부하 스크립트
 ├─ scripts/      # plan 정책 검사, 장애 주입(S1·S4), DB 페일오버, PITR 훈련, 집계
 ├─ scenarios/    # S1, S4 기록(타임라인·전후 수치·포스트모템)
 ├─ evidence/     # 정적 분석·정책·지표 그래프·가용성·비용·재현 근거
 ├─ docs/         # REPORT.md, REPORT.pdf
-└─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·gitleaks
+└─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·앱 테스트·gitleaks
 ```
 
 ## 실행 방법
@@ -57,6 +57,12 @@ terraform output alb_url                        # 서비스 주소
 ../scripts/k6.sh tests/rush.js run1 -e BASE=$(terraform output -raw alb_url) -e PEAK=300
 # 정리
 terraform destroy
+```
+앱 테스트는 진짜 PostgreSQL·Redis에 붙여 돌립니다. DB 장애는 앱과 DB 사이의 연결을 끊어 만듭니다.
+```bash
+docker run -d --rm --name seonchak-test-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:15432:5432 postgres:16.16-alpine
+docker run -d --rm --name seonchak-test-redis -p 127.0.0.1:16379:6379 redis:7.4.12-alpine
+cd app && npm ci && npm test
 ```
 시나리오 재현은 `scenarios/*/README.md`를 보세요. "개선 전" 상태는 `scripts/vars-before.txt`의 변수로 만듭니다.
 

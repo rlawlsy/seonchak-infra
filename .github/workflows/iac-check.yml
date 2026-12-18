@@ -39,6 +39,33 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/w" -w /w openpolicyagent/conftest:v0.71.1 verify -p policy
 
+  app:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_PASSWORD: test # CI 안에서만 쓰는 시험용 값
+        ports: ["15432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.12-alpine
+        ports: ["16379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18.20.8 # 앱 서버(Amazon Linux 2023)와 같은 18
+      - run: npm ci --no-audit --no-fund
+      - name: test (신청 정합성·장애·오픈 시각)
+        run: npm test
+
   secrets:
     runs-on: ubuntu-latest
     steps:
