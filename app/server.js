@@ -11,6 +11,7 @@ const PORT = Number(process.env.PORT || 8080);
 const CACHE_ENABLED = process.env.CACHE_ENABLED !== 'false'; // 목록 캐시(전/후 비교용 스위치)
 const REDIS_GATE = process.env.REDIS_GATE !== 'false';       // 좌석 선차감(전/후 비교용 스위치)
 const CACHE_TTL_SEC = Number(process.env.CACHE_TTL_SEC || 2);
+const SEAT_TTL_SEC = Number(process.env.SEAT_TTL_SEC || 10); // Redis 좌석 수를 DB 값으로 다시 맞추는 주기
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const INSTANCE = process.env.INSTANCE_ID || os.hostname();
 
@@ -22,7 +23,7 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'seonchak',
   ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false },
   max: Number(process.env.DB_POOL || 20),
-  connectionTimeoutMillis: 3000,
+  connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 3000),
   idleTimeoutMillis: 10000,
   statement_timeout: 5000,
 });
@@ -97,24 +98,49 @@ async function listEvents() {
     } catch (e) { log('cache_get_fail', { msg: e.message }); }
   }
   stats.cacheMiss++;
-  const { rows } = await pool.query('SELECT id, title, capacity, remaining FROM events ORDER BY id');
+  const { rows } = await pool.query('SELECT id, title, capacity, remaining, opens_at AS "opensAt" FROM events ORDER BY id');
   if (CACHE_ENABLED && redisReady) {
     redis.set('cache:events', JSON.stringify(rows), { EX: CACHE_TTL_SEC }).catch(() => {});
   }
   return { events: rows, cache: 'MISS' };
 }
 
-// 좌석 선차감: Redis DECR로 매진을 DB 앞에서 걸러 낸다. 키가 없으면 DB 값으로 채운다.
+// 좌석 선차감: 매진과 오픈 전 신청을 Redis에서 걸러 DB까지 가지 않게 한다. 최종 판정은 항상 DB가 한다.
+// seats:<행사> 값은 남은 자리 수 또는 'closed'(오픈 전)이고, 만료되면 DB 값으로 다시 채운다.
+// 그래서 서버가 자리를 잡은 채 죽어도 SEAT_TTL_SEC 안에 되돌아온다. 확인과 차감은 한 번에 해야
+// 그 사이에 키가 만료돼 만료 시간 없는 -1이 남는 일이 없으므로 Lua로 묶는다.
+const TAKE = `local v = redis.call('GET', KEYS[1])
+if not v then return 'EMPTY' end
+if v == 'closed' then return 'NOT_OPEN' end
+if tonumber(v) <= 0 then return 'SOLD_OUT' end
+redis.call('DECR', KEYS[1])
+return 'OK'`;
+const GIVE_BACK = `local v = redis.call('GET', KEYS[1])
+if v and tonumber(v) then redis.call('INCR', KEYS[1]) end
+return 1`;
+const seatKey = (eventId) => `seats:${eventId}`;
+
 async function gateTake(eventId) {
-  const key = `seats:${eventId}`;
-  if (!(await redis.exists(key))) {
-    const { rows } = await pool.query('SELECT remaining FROM events WHERE id=$1', [eventId]);
+  const key = seatKey(eventId);
+  for (let i = 0; i < 3; i++) {
+    const r = await redis.eval(TAKE, { keys: [key] });
+    if (r !== 'EMPTY') return r;
+    const { rows } = await pool.query(
+      `SELECT remaining, ceil(extract(epoch FROM opens_at - now()) * 1000)::float8 AS wait_ms
+       FROM events WHERE id=$1`, [eventId]);
     if (!rows.length) return 'NOT_FOUND';
-    await redis.set(key, rows[0].remaining, { NX: true });
+    const { remaining, wait_ms: waitMs } = rows[0];
+    const ttl = SEAT_TTL_SEC * 1000;
+    // 오픈 전이면 'closed'를 오픈 시각까지만 남겨, 열리는 순간 자리 수로 바뀌게 한다.
+    if (waitMs > 0) await redis.set(key, 'closed', { NX: true, PX: Math.min(waitMs, ttl) });
+    else await redis.set(key, String(remaining), { NX: true, PX: ttl });
   }
-  const left = await redis.decr(key);
-  if (left < 0) { await redis.incr(key); return 'SOLD_OUT'; }
-  return 'OK';
+  return 'OK'; // 키가 계속 비면 DB 판정에 맡긴다.
+}
+
+async function giveBack(eventId) {
+  // 실패해도 자리는 SEAT_TTL_SEC 안에 DB 값으로 맞춰진다.
+  await redis.eval(GIVE_BACK, { keys: [seatKey(eventId)] }).catch((e) => log('give_back_fail', { msg: e.message }));
 }
 
 async function register(eventId, studentId) {
@@ -126,18 +152,34 @@ async function register(eventId, studentId) {
       gated = true;
     } catch (e) { log('gate_fail', { msg: e.message }); }
   }
+  let result;
+  try {
+    result = await registerInDb(eventId, studentId);
+    return result;
+  } finally {
+    // DB 연결 실패를 포함해 신청이 저장되지 않은 모든 경우에 잡아 둔 자리를 돌려준다.
+    if (gated && result !== 'OK') await giveBack(eventId);
+  }
+}
+
+async function registerInDb(eventId, studentId) {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
     const up = await c.query(
-      'UPDATE events SET remaining = remaining - 1 WHERE id=$1 AND remaining > 0 RETURNING remaining', [eventId]);
-    if (!up.rowCount) { await c.query('ROLLBACK'); if (gated) await redis.incr(`seats:${eventId}`).catch(() => {}); return 'SOLD_OUT'; }
+      `UPDATE events SET remaining = remaining - 1
+       WHERE id=$1 AND remaining > 0 AND opens_at <= now() RETURNING remaining`, [eventId]);
+    if (!up.rowCount) {
+      await c.query('ROLLBACK');
+      const { rows } = await c.query('SELECT opens_at > now() AS closed FROM events WHERE id=$1', [eventId]);
+      if (!rows.length) return 'NOT_FOUND';
+      return rows[0].closed ? 'NOT_OPEN' : 'SOLD_OUT';
+    }
     await c.query('INSERT INTO registrations (event_id, student_id) VALUES ($1,$2)', [eventId, studentId]);
     await c.query('COMMIT');
     return 'OK';
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
-    if (gated) await redis.incr(`seats:${eventId}`).catch(() => {});
     if (e.code === '23505') return 'DUPLICATE';
     throw e;
   } finally { c.release(); }
@@ -200,7 +242,7 @@ const server = http.createServer(async (req, res) => {
       const sid = String(body.studentId || '');
       if (!/^\d{8}$/.test(sid)) return send(res, 400, { error: 'studentId는 숫자 8자리' });
       const result = await register(Number(m[1]), sid);
-      const code = { OK: 201, SOLD_OUT: 409, DUPLICATE: 409, NOT_FOUND: 404 }[result];
+      const code = { OK: 201, SOLD_OUT: 409, DUPLICATE: 409, NOT_OPEN: 403, NOT_FOUND: 404 }[result];
       return send(res, code, { result });
     }
     if (req.method === 'POST' && url.pathname === '/admin/reset') {
